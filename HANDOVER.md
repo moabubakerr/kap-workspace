@@ -1,0 +1,244 @@
+# Handover: Ask AI on KAP (SCEAI tenant)
+
+State as of 8 Dec 2026. Read this, then `CLAUDE.md` (this folder) and `kap-console/CLAUDE.md`.
+
+## Goal
+
+The Ask AI chatbot (`scai-chatbot`) answers through **KAP workflows** in the **SCEAI** tenant:
+- tenant `a81e92d4-9541-433a-b295-c869b5dbaf17`;
+- data in **S3** (bucket `askai-poc`), not Postgres;
+- not based on the sandbox tenant.
+
+This is already working end to end. Current work is polish: speed, console usability, answer quality.
+
+## Repositories and where they run
+
+| Local folder | GitHub | On the VM (`~/`) | Deploy on the VM |
+|---|---|---|---|
+| `platform-api/` | moabubakerr/kap-platform-api | `~/platform-api` | `cd ~/platform-api && git pull && docker compose -f docker-compose.stand.yml up -d --build` |
+| `kap-console/` | moabubakerr/kap-platform-frontend | `~/kap-console` | `cd ~/kap-console && git pull && docker compose up -d --build`, then hard-refresh |
+| `scai-chatbot (1)/` | (Ask AI app) | runs as a container | its `.env` points it at the SCEAI tenant and the `askai_workflow` workflow |
+
+- **KAP itself:** a separate product. Never edit KAP's files and never use `local_operator`.
+- **Where to commit:** the KAP root is not a git repo; commit inside `platform-api/` or `kap-console/`, on `main`, then push.
+- **Commit trailer:** `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- **Deploying:** the user runs every VM command themselves. Give them the commands; you cannot reach the VM. When they paste output, read it carefully.
+
+## Rules (from the user and CLAUDE.md)
+
+- **Python:** no inline Python (`python -c`). Write a script in `scripts/` and run that.
+- **Servers:** don't start uvicorn or the dev server; ask the user.
+- **Executables:** don't install or run new executables (no `uvx`, `pipx`, new venvs).
+- **platform-api tests:** `.\.venv\Scripts\python.exe -m pytest -q` (Windows; about 250 tests, all pass).
+- **kap-console checks:** `npx.cmd tsc --noEmit`, `npm.cmd test -- --run` (504 tests), `npm.cmd run build`, in PowerShell.
+- **Editing files:** never use PowerShell 5.1 `Set-Content`/`Get-Content` rewrites on source files; they corrupt UTF-8. Use the Edit tool.
+- **PowerShell 5.1 commit messages:** use a single-quoted here-string with no double quotes inside.
+- **Secrets:** keep the stand access document (`kap-platform/*TEST-STAND-ACCESS*.md`, it holds passwords) out of git, and never repeat its passwords.
+- **Ingestion:** never restart or re-run it without being asked. Article ingestion takes about an hour, and the user was angry when a rerun restarted it. `setup_sceai_askai.py` only starts ingestion with `--ingest`.
+- **CLI help:** when the user is mid-run, give the minimal commands, not a full redo.
+
+## Architecture in one page
+
+- **platform-api** (FastAPI, port 8180 on the VM) sits between the apps and KAP.
+  - **Auth:** `Authorization: Bearer <first key of PLATFORM_API_KEYS>`. `.env` holds the keys as a JSON list.
+  - **KAP passthrough:** `/api/t/{tid}/kap/{path}`.
+  - **Workflows:** `/api/t/{tid}/workflows`; runs `/api/t/{tid}/workflow-runs` (`?workflow_id=&trigger=&session_id=&job_id=`). Cancel: `POST .../workflow-runs/{id}/cancel`.
+  - **Evaluations:** `/api/t/{tid}/eval-sets`, `/api/t/{tid}/eval-runs`.
+  - **Prompt history:** `/api/t/{tid}/prompt-versions/{agent}`.
+  - **Traces:** `/api/traces/{job_id}`.
+- **Workflow runner** (`src/kap_platform/workflows/runner.py`):
+  - **Router and review steps** call the model directly from the platform. They are not KAP jobs and don't wait in KAP's queue.
+  - **Agent steps** are KAP agent jobs and wait in KAP's `kap.agent` queue.
+  - **Output step** waits for all incoming edges.
+  - **Versions:** runs use the Published version unless one is given.
+  - **Stopping:** when a run is cancelled, hits its time limit, or ends, the KAP jobs of its running steps are cancelled. Evaluations do the same for their questions.
+- **Model:** SCEAI's model provider `agent_default` goes through the platform gateway:
+  - base_url `http://platform-gateway:8090/t/{tid}/p/agent_default/v1`;
+  - the gateway forwards to `PLATFORM_GATEWAY_DEFAULT_UPSTREAM` = `http://sceai-stand-vllm:8000`.
+  - KAP's model-provider check says "unreachable" for the gateway, but jobs work. Ignore it.
+- **KAP limits:**
+  - Data-source (connector) sync interval at most `P1D`.
+  - Queue concurrency is `max_in_flight_tasks` per tenant queue policy (`kap.agent`, `kap.pipeline`). Only the KAP superuser can change it.
+  - KAP job cancel: `POST agents/{aid}/jobs/{jid}/cancel` (202, or 409 if finished).
+
+## What is set up in SCEAI (by `platform-api/scripts/setup_sceai_askai.py`)
+
+- **Agents:** `askai_data_agent`, `askai_composer_agent`, `askai_followup_agent`, `askai_about_agent`, `askai_articles_agent`, `askai_oxford_agent`.
+  - The Oxford agent's tools: `oxford_economic_analysis`, `oxford_economic_data`.
+  - Each agent's prompt is saved as v1 in the platform's prompt history (the follow-up agent is at v2).
+- **Data sources:**
+  - `askai_ind_s3`: `indicators/**/*.csv`.
+  - `askai_art_s3`: `articles/**/*.docx`.
+  - Both check the bucket once a day (`P1D`); a manual pipeline run also checks.
+  - Collections: `askai_indicators`, `askai_articles`.
+- **Workflows:**
+  - `askai_workflow` ("Ask AI") is the main one, **v2 Published**. Router → data / articles / about / out of scope. After data, the composer and the follow-up agent run in parallel, then a numeric verifier, then the answer.
+  - Also `askai_combined` and `askai_oxford`.
+- **Script options:**
+  - `--use-gateway [URL]`;
+  - `--ingest` (start ingestion runs);
+  - `--finish` (background: waits for ingestion, then evaluation and smoke test; with `--ingest-wait 0` it doesn't wait);
+  - `--draft`.
+  - Reruns never restart ingestion and never change existing data sources.
+- **Timings:** `platform-api/scripts/run_timings.py --tenant <tid> --workflow askai_workflow -n 1 --trace` prints step times and the queue/model/tool split of each step.
+
+## Console features added recently (kap-console)
+
+- **Prompt history:** an agent's Instructions page shows the shared prompt history (platform, not only the browser).
+- **Data source intervals:** the wizard defaults to once a day and rejects anything longer than `P1D`.
+- **Run history:** the Designer's "Replay" mode was renamed **Run history**.
+  - Runs are listed by their question and open at the end of the run.
+  - Clicking a step shows its prompt, output and KAP job, with Open trace and Open run.
+- **Width:** workflow pages use the full window width (`ScreenModel.wide`).
+- **Monitoring:** a job that is a workflow step shows **Open workflow run**, found with `workflow-runs?job_id=`.
+
+## Current state of data
+
+- **Indicators:** loaded.
+- **Articles:** about 67 files, partly processed.
+  - Last known: 4 embedded, 24 transformed, 16 parsed, 3 transforming, 20 failed_transform. The user asked KAP to reprocess the 20.
+  - The user said they are fine with the processed articles for now. Don't re-ingest; check progress only if asked.
+
+## Open items
+
+1. **Confirm deploys.** The last pushed changes need the user to deploy both repos:
+   - job-cancel fix and `job_id` filter (platform-api);
+   - Run history, full width and the Monitoring link (console).
+2. **Speed.** About 15–30 s per question when KAP's queue is empty.
+   - The data agent step takes about 10 s; the composer and follow-up about 1–2 s.
+   - Queue waits grow when evaluations run, because KAP runs only a few SCEAI jobs at once.
+   - Recommendation given: the KAP admin raises the `kap.agent` `max_in_flight_tasks` for SCEAI (for example 16) via `PUT /api/tenants/{id}/queue-policies/kap.agent`.
+   - Offered, not decided: a platform-side composer, to skip one KAP job.
+3. **Period labels in answers.**
+   - "Latest Real GDP" was answered as "736.64 QAR, as of January 2025": an annual total labelled with its start date. Then "previous quarter" compared Q4 2025 (185.17) with Q3 2025.
+   - Also "April 2026" was written where the facts said Q2 2026.
+   - Fix: the data agent and composer prompts, or the indicator tool, should say "2025 (annual)" or "Q4 2025" (not a month), use "QAR billion", and use the latest quarter for "latest".
+   - Offered to the user, not started.
+4. **Trends:** a `get_time_series` fix is still pending.
+5. **Evaluation:** rerun it (`setup_sceai_askai.py --finish --ingest-wait 0`) once the articles are done.
+
+## Commands the user always uses (on the VM)
+
+Give the user commands in these exact forms; they are proven on the VM. Every block below assumes the session setup has been run in the same shell.
+
+**Session setup**, run first in every new shell:
+
+```bash
+cd ~/platform-api
+KEY=$(grep ^PLATFORM_API_KEYS .env | cut -d= -f2- | python3 -c "import sys,json; print(json.loads(sys.stdin.read().strip().strip(\"'\"))[0])")
+T=a81e92d4-9541-433a-b295-c869b5dbaf17
+K="localhost:8180/api/t/$T/kap"
+H="Authorization: Bearer $KEY"
+id_of() { curl -s -H "$H" "$K/$1?name__contains=$2" | python3 -c "import sys,json; print(json.load(sys.stdin)['items'][0]['id'])"; }
+```
+
+`id_of <resource> <name>` gives a KAP ID by name, for example `id_of agents askai_data_agent`, `id_of collections askai_articles`, `id_of pipelines askai_art_pipe`, `id_of connectors askai_art_s3`.
+
+**Deploy:**
+
+```bash
+cd ~/platform-api && git pull && docker compose -f docker-compose.stand.yml up -d --build
+cd ~/kap-console && git pull && docker compose up -d --build
+```
+
+**Setup script in the background**, and its log:
+
+```bash
+pgrep -af "setup_sceai_askai.py --finish"        # is one running already?
+pkill -f "setup_sceai_askai.py --finish"         # stop it
+nohup python3 -u scripts/setup_sceai_askai.py --finish --ingest-wait 0 > ~/setup_sceai_askai.log 2>&1 &
+tail -f ~/setup_sceai_askai.log
+```
+
+**Answer timings** (step times, and queue / model / tool time per step):
+
+```bash
+python3 scripts/run_timings.py --tenant a81e92d4-9541-433a-b295-c869b5dbaf17 --workflow askai_workflow -n 1 --trace
+```
+
+**Clear KAP's agent queue**: cancel the waiting and running jobs of every Ask AI agent:
+
+```bash
+for name in askai_data_agent askai_composer_agent askai_followup_agent askai_about_agent askai_articles_agent askai_oxford_agent; do
+  A=$(id_of agents $name)
+  for J in $(curl -s -H "$H" "$K/agents/$A/jobs?limit=100&sort=-created_at" | python3 -c "
+import sys,json; print(' '.join(j['id'] for j in json.load(sys.stdin)['items'] if j.get('status') in ('waiting','running')))"); do
+    curl -s -o /dev/null -w "$name $J: %{http_code}\n" -X POST -H "$H" "$K/agents/$A/jobs/$J/cancel"
+  done
+done
+```
+
+**Article files: progress by state**, refreshed every 30 s:
+
+```bash
+CID=$(id_of collections askai_articles)
+watch -n 30 "curl -s -H '$H' '$K/collections/$CID/files?limit=200' | python3 -c \"import sys,json,collections; print(collections.Counter(f.get('state') for f in json.load(sys.stdin)['items']))\""
+```
+
+**Reprocess the failed article files:**
+
+```bash
+for F in $(curl -s -H "$H" "$K/collections/$CID/files?limit=200" | python3 -c "
+import sys,json; print(' '.join(f['id'] for f in json.load(sys.stdin)['items'] if str(f.get('state','')).startswith('failed')))"); do
+  curl -s -o /dev/null -w "reprocess $F: %{http_code}\n" -X POST -H "$H" "$K/collections/$CID/files/$F/reprocess"
+done
+```
+
+**Pipeline runs: list them, and cancel the waiting or running ones:**
+
+```bash
+P=$(id_of pipelines askai_art_pipe)
+curl -s -H "$H" "$K/pipelines/$P/jobs?sort=-created_at&limit=5" | python3 -c "
+import sys,json
+for j in json.load(sys.stdin)['items']: print(j['id'], j['state'], (j.get('progress') or {}).get('completed'))"
+J=$(curl -s -H "$H" "$K/pipelines/$P/jobs?sort=-created_at&limit=5" | python3 -c "
+import sys,json; print(' '.join(j['id'] for j in json.load(sys.stdin)['items'] if j['state'] in ('waiting','running')))")
+for j in $J; do curl -s -o /dev/null -w "cancel $j: %{http_code}\n" -X POST -H "$H" "$K/pipelines/$P/jobs/$j/cancel"; done
+```
+
+**Data source: how often it checks the bucket** (KAP allows at most `P1D`):
+
+```bash
+C=$(id_of connectors askai_ind_s3)     # or askai_art_s3
+curl -s -X PATCH -H "$H" -H "Content-Type: application/json" "$K/connectors/$C" \
+  -d '{"settings":{"sync":{"interval":"P1D"}}}' | python3 -c "import sys,json; print(json.load(sys.stdin)['settings']['sync'])"
+```
+
+**Model provider through the gateway, then a test job:**
+
+The first command needs `PID`, the ID of SCEAI's `agent_default` model provider (from `$K/model-providers`).
+
+```bash
+curl -s -X PATCH -H "$H" -H "Content-Type: application/json" "$K/model-providers/$PID" \
+  -d "{\"settings\":{\"base_url\":\"http://platform-gateway:8090/t/$T/p/agent_default/v1\"}}" >/dev/null
+
+AID=$(id_of agents askai_about_agent)
+JID=$(curl -s -X POST -H "$H" -H "Content-Type: application/json" "localhost:8180/api/t/$T/agents/$AID/jobs" \
+  -d '{"user_prompt":"Hello, what can you do?"}' | python3 -c "import sys,json; print(json.load(sys.stdin)['id'])")
+sleep 40
+curl -s -H "$H" "$K/agents/$AID/jobs/$JID" | python3 -c "import sys,json; j=json.load(sys.stdin); print(j.get('status'), '|', str(j.get('result') or j.get('error'))[:300])"
+docker logs --since 2m kap-platform-platform-gateway-1 2>&1 | grep "/t/$T/" | tail -3
+```
+
+**Gateway container status and logs:**
+
+```bash
+docker compose -f docker-compose.stand.yml ps platform-gateway
+docker compose -f docker-compose.stand.yml logs --tail 20 platform-gateway
+```
+
+**KAP queue concurrency** (KAP superuser only; `$KAP` is KAP's base URL, `$SU` a superuser token, `$TID` the tenant ID):
+
+```bash
+for q in kap.agent kap.pipeline; do
+  curl -s -X PUT $KAP/api/tenants/$TID/queue-policies/$q -H "Authorization: Bearer $SU" -H 'Content-Type: application/json' \
+    -d '{"scheduling_weight":1,"max_in_flight_tasks":16,"priority_ceiling":3}'; echo
+done
+```
+
+## Gotchas
+
+- **Background runs:** run the script with `nohup python3 -u ...`, otherwise the log looks empty (buffering). The script refuses to start a second `--finish` if one is already running.
+- **API key in shell commands:** get it from `.env` by parsing the JSON list (`json.loads`), not with `cut`.
+- **Python on the VM:** the user runs scripts with `python3`; this Windows machine uses `.\.venv\Scripts\python.exe`.
+- **Workflow versions:** the console writes workflow changes back to the platform automatically. Published versions are read-only; Ask AI uses the Published one.

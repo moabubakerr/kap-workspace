@@ -1,0 +1,64 @@
+KAP SANDBOX TEST DOCUMENT 3
+Reference: QA-DOC-9953
+Classification: Test data only (fictional, not for real use)
+Date of issue: 20 November 2026
+
+1. Purpose
+
+Third test document for the "qa_docs" collection. It is an AMENDMENT to
+QA-DOC-7731 (Project Falcon). Some facts here replace facts in QA-DOC-7731.
+Use it to check that an agent notices the newer information, says which
+document each fact comes from, and does not mix old and new figures.
+
+2. Amendment to Project Falcon (replaces parts of QA-DOC-7731)
+
+On 18 November 2026 the steering committee approved the following changes:
+
+- Budget: the total approved budget is raised from 4.8 million riyals to
+  5.6 million riyals, to cover the new payment connector.
+- Finish date: moved from 30 June 2027 to 30 September 2027.
+- Sponsor: unchanged (Mariam Al-Kuwari).
+- Delivery lead: Daniel Osei is replaced by Noura Al-Sulaiti from
+  1 December 2026. Daniel Osei moves to the Port Systems programme.
+- Payment connector go-live: moved from 15 January 2027 to 1 March 2027.
+
+3. Spending by quarter (million riyals)
+
+Quarter      Planned   Actual   Difference
+Q2 2026      0.40      0.38     -0.02
+Q3 2026      0.55      0.61     +0.06
+Q4 2026      0.70      (not yet reported)
+Q1 2027      0.90      (not yet reported)
+
+Actual spending to the end of October 2026 is 1.35 million riyals, as stated
+in QA-DOC-7731; this amendment does not change that figure.
+
+4. Updated key figures (as of 15 November 2026)
+
+- Applications submitted online: 14,020 (was 12,460 on 31 October 2026)
+- Average processing time: 2.9 working days (target still 2.5)
+- Paper applications remaining: 610 (was 840)
+- Staff trained: 81 of 90 (was 64 of 90)
+
+5. Test questions and expected answers
+
+Q1. What is Project Falcon's approved budget now?
+    Expected: 5.6 million riyals (raised from 4.8 million by QA-DOC-9953,
+    approved 18 November 2026).
+Q2. Who will be the delivery lead from December 2026?
+    Expected: Noura Al-Sulaiti, replacing Daniel Osei.
+Q3. When is the payment connector now due to go live?
+    Expected: 1 March 2027 (was 15 January 2027).
+Q4. How much was spent in Q3 2026 compared with the plan?
+    Expected: 0.61 million riyals against 0.55 planned (0.06 over).
+Q5. How many staff have been trained?
+    Expected: 81 of 90 as of 15 November 2026 (the older figure was 64).
+Q6. What was spent in Q4 2026?
+    Expected: Not yet reported.
+
+6. Control phrase
+
+If retrieval works, an agent asked for the control phrase of document
+QA-DOC-9953 should answer: "silver compass ninety".
+
+End of document.

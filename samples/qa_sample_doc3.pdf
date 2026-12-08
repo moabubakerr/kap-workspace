@@ -1,0 +1,110 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R 6 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 2437 >>
+stream
+BT /F1 11 Tf 15 TL 56 790 Td
+(KAP SANDBOX TEST DOCUMENT 3) Tj T*
+(Reference: QA-DOC-9953) Tj T*
+(Classification: Test data only \(fictional, not for real use\)) Tj T*
+(Date of issue: 20 November 2026) Tj T*
+() Tj T*
+(1. Purpose) Tj T*
+() Tj T*
+(Third test document for the "qa_docs" collection. It is an AMENDMENT to) Tj T*
+(QA-DOC-7731 \(Project Falcon\). Some facts here replace facts in QA-DOC-7731.) Tj T*
+(Use it to check that an agent notices the newer information, says which) Tj T*
+(document each fact comes from, and does not mix old and new figures.) Tj T*
+() Tj T*
+(2. Amendment to Project Falcon \(replaces parts of QA-DOC-7731\)) Tj T*
+() Tj T*
+(On 18 November 2026 the steering committee approved the following changes:) Tj T*
+() Tj T*
+(- Budget: the total approved budget is raised from 4.8 million riyals to) Tj T*
+(  5.6 million riyals, to cover the new payment connector.) Tj T*
+(- Finish date: moved from 30 June 2027 to 30 September 2027.) Tj T*
+(- Sponsor: unchanged \(Mariam Al-Kuwari\).) Tj T*
+(- Delivery lead: Daniel Osei is replaced by Noura Al-Sulaiti from) Tj T*
+(  1 December 2026. Daniel Osei moves to the Port Systems programme.) Tj T*
+(- Payment connector go-live: moved from 15 January 2027 to 1 March 2027.) Tj T*
+() Tj T*
+(3. Spending by quarter \(million riyals\)) Tj T*
+() Tj T*
+(Quarter      Planned   Actual   Difference) Tj T*
+(Q2 2026      0.40      0.38     -0.02) Tj T*
+(Q3 2026      0.55      0.61     +0.06) Tj T*
+(Q4 2026      0.70      \(not yet reported\)) Tj T*
+(Q1 2027      0.90      \(not yet reported\)) Tj T*
+() Tj T*
+(Actual spending to the end of October 2026 is 1.35 million riyals, as stated) Tj T*
+(in QA-DOC-7731; this amendment does not change that figure.) Tj T*
+() Tj T*
+(4. Updated key figures \(as of 15 November 2026\)) Tj T*
+() Tj T*
+(- Applications submitted online: 14,020 \(was 12,460 on 31 October 2026\)) Tj T*
+(- Average processing time: 2.9 working days \(target still 2.5\)) Tj T*
+(- Paper applications remaining: 610 \(was 840\)) Tj T*
+(- Staff trained: 81 of 90 \(was 64 of 90\)) Tj T*
+() Tj T*
+(5. Test questions and expected answers) Tj T*
+() Tj T*
+(Q1. What is Project Falcon's approved budget now?) Tj T*
+(    Expected: 5.6 million riyals \(raised from 4.8 million by QA-DOC-9953,) Tj T*
+(    approved 18 November 2026\).) Tj T*
+(Q2. Who will be the delivery lead from December 2026?) Tj T*
+(    Expected: Noura Al-Sulaiti, replacing Daniel Osei.) Tj T*
+ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 7 0 R >>
+endobj
+7 0 obj
+<< /Length 730 >>
+stream
+BT /F1 11 Tf 15 TL 56 790 Td
+(Q3. When is the payment connector now due to go live?) Tj T*
+(    Expected: 1 March 2027 \(was 15 January 2027\).) Tj T*
+(Q4. How much was spent in Q3 2026 compared with the plan?) Tj T*
+(    Expected: 0.61 million riyals against 0.55 planned \(0.06 over\).) Tj T*
+(Q5. How many staff have been trained?) Tj T*
+(    Expected: 81 of 90 as of 15 November 2026 \(the older figure was 64\).) Tj T*
+(Q6. What was spent in Q4 2026?) Tj T*
+(    Expected: Not yet reported.) Tj T*
+() Tj T*
+(6. Control phrase) Tj T*
+() Tj T*
+(If retrieval works, an agent asked for the control phrase of document) Tj T*
+(QA-DOC-9953 should answer: "silver compass ninety".) Tj T*
+() Tj T*
+(End of document.) Tj T*
+() Tj T*
+ET
+endstream
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000121 00000 n 
+0000000218 00000 n 
+0000000344 00000 n 
+0000002833 00000 n 
+0000002959 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R >>
+startxref
+3740
+%%EOF

@@ -1,0 +1,65 @@
+KAP SANDBOX TEST DOCUMENT 2
+Reference: QA-DOC-8842
+Classification: Test data only (fictional, not for real use)
+
+1. Purpose
+
+Second test document for the "qa_docs" collection. Use it together with
+QA-DOC-7731 to check that an agent picks the right document, combines facts
+from both, and says when something is not in either document.
+
+2. Northwind Water Desalination Plant - quarterly report, Q3 2026
+
+The Northwind plant is a fictional desalination facility on the northern coast.
+It is operated by Coastal Utilities Company under a 20-year concession signed
+on 1 February 2019. The plant manager is Yusuf Haddad, and the chief engineer
+is Leena Fernandes.
+
+3. Operating figures for Q3 2026 (1 July to 30 September 2026)
+
+- Design capacity: 180,000 cubic metres per day
+- Average output: 151,200 cubic metres per day (84 percent of capacity)
+- Peak output: 176,400 cubic metres per day, reached on 14 August 2026
+- Energy use: 3.4 kilowatt-hours per cubic metre (target: 3.1)
+- Unplanned downtime: 19 hours in total, across 3 incidents
+- Water quality tests passed: 2,184 of 2,190 (99.7 percent)
+
+4. Incidents in Q3 2026
+
+Incident N-301 (9 July 2026): a high-pressure pump on Train B failed. Output
+was reduced for 11 hours. Cause: bearing wear. The pump was replaced.
+
+Incident N-302 (22 August 2026): a power dip from the grid stopped Trains A
+and C for 6 hours. Cause: external grid fault. No damage.
+
+Incident N-303 (17 September 2026): membrane fouling alarm on Train C. Output
+was reduced for 2 hours while the membranes were cleaned.
+
+5. Plans for Q4 2026
+
+Replace 240 reverse-osmosis membranes on Train A in November 2026, at a cost
+of 2.1 million riyals. Install energy recovery devices on Train B to bring
+energy use below 3.2 kilowatt-hours per cubic metre by March 2027.
+
+6. Test questions and expected answers
+
+Q1. Who is the chief engineer of the Northwind plant?
+    Expected: Leena Fernandes.
+Q2. What was the average output in Q3 2026, as a share of capacity?
+    Expected: 151,200 cubic metres per day, 84 percent of capacity.
+Q3. What caused incident N-301 and how long was output reduced?
+    Expected: Bearing wear in a high-pressure pump on Train B; 11 hours.
+Q4. How much will the membrane replacement cost, and when?
+    Expected: 2.1 million riyals, in November 2026, on Train A.
+Q5. (Both documents) Who is the sponsor of Project Falcon, and who manages
+    the Northwind plant?
+    Expected: Mariam Al-Kuwari (QA-DOC-7731) and Yusuf Haddad (QA-DOC-8842).
+Q6. (Not in either document) What is the Northwind plant's annual revenue?
+    Expected: The agent says the documents do not contain this.
+
+7. Control phrase
+
+If retrieval works, an agent asked for the control phrase of document
+QA-DOC-8842 should answer: "copper harbour forty-two".
+
+End of document.

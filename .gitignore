@@ -1,0 +1,12 @@
+# secrets: never in git (copy them to the other laptop by hand)
+.env
+.env.*
+!.env.example
+*TEST-STAND-ACCESS*
+
+# generated
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+dist/

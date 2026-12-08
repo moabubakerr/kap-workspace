@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(*python* -c *)",
+      "Bash(*uvicorn*)",
+      "PowerShell(*python* -c *)",
+      "PowerShell(*uvicorn*)"
+    ]
+  }
+}

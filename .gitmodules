@@ -1,0 +1,16 @@
+[submodule "platform-api"]
+	path = platform-api
+	url = https://github.com/moabubakerr/kap-platform-api.git
+	branch = main
+[submodule "kap-console"]
+	path = kap-console
+	url = https://github.com/moabubakerr/kap-platform-frontend.git
+	branch = main
+[submodule "askai-frontned"]
+	path = askai-frontned
+	url = https://github.com/moabubakerr/askAI-frontned.git
+	branch = kap-engine
+[submodule "scai-chatbot (1)/scai-chatbot"]
+	path = scai-chatbot (1)/scai-chatbot
+	url = https://github.com/moabubakerr/askAI-api-v2.git
+	branch = kap-engine

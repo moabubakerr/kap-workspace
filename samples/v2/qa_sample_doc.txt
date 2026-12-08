@@ -1,0 +1,56 @@
+KAP SANDBOX TEST DOCUMENT
+Reference: QA-DOC-7731 (version 2, revised 25 November 2026)
+Classification: Test data only (fictional, not for real use)
+
+1. Purpose
+
+This document is used to test document ingestion in the KAP sandbox tenant.
+It is uploaded to the S3 bucket "sandbox-sources" under the prefix "samples/",
+picked up by the data source "qa_s3", processed by a document pipeline, and
+stored in the collection "qa_docs". An agent connected to "qa_docs" should be
+able to answer the questions in section 5 using only this document.
+
+2. Project Falcon overview
+
+Project Falcon is a fictional programme to digitise permit applications at the
+Harbour Licensing Office. It started on 4 March 2026 and is planned to finish
+on 30 June 2027. The project sponsor is Mariam Al-Kuwari, and the delivery lead
+is Daniel Osei. The total approved budget is 4.8 million riyals, of which 1.35
+million riyals had been spent by the end of October 2026.
+
+3. Key figures (as of 31 October 2026)
+
+- Applications submitted online: 12,460
+- Average processing time: 3.2 working days (target: 2.5 working days)
+- Share of applications approved on first review: 71 percent
+- Paper applications remaining: 840
+- Customer satisfaction score: 4.4 out of 5 (revised)
+
+4. Risks and decisions
+
+The main risk is the integration with the legacy payment system, rated "high".
+On 12 September 2026 the steering committee decided to replace the payment
+connector rather than repair it. The replacement is scheduled for go-live on
+15 January 2027. A second risk, staff training, is rated "medium"; 64 of 90
+staff had completed training by the end of October 2026.
+
+5. Test questions and expected answers
+
+Q1. Who is the sponsor of Project Falcon?
+    Expected: Mariam Al-Kuwari.
+Q2. What is the total approved budget, and how much was spent by October 2026?
+    Expected: 4.8 million riyals approved; 1.35 million riyals spent.
+Q3. What is the average processing time compared with its target?
+    Expected: 3.2 working days against a target of 2.5 working days.
+Q4. What did the steering committee decide on 12 September 2026?
+    Expected: To replace the payment connector rather than repair it
+    (go-live 15 January 2027).
+Q5. How many staff had completed training?
+    Expected: 64 of 90.
+
+6. Control phrase
+
+If retrieval works, an agent asked for the control phrase of document
+QA-DOC-7731 should answer: "amber lantern eighteen (version 2)".
+
+End of document.

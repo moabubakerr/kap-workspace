@@ -1,0 +1,111 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R 6 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 2486 >>
+stream
+BT /F1 11 Tf 15 TL 56 790 Td
+(KAP SANDBOX TEST DOCUMENT 2) Tj T*
+(Reference: QA-DOC-8842) Tj T*
+(Classification: Test data only \(fictional, not for real use\)) Tj T*
+() Tj T*
+(1. Purpose) Tj T*
+() Tj T*
+(Second test document for the "qa_docs" collection. Use it together with) Tj T*
+(QA-DOC-7731 to check that an agent picks the right document, combines facts) Tj T*
+(from both, and says when something is not in either document.) Tj T*
+() Tj T*
+(2. Northwind Water Desalination Plant - quarterly report, Q3 2026) Tj T*
+() Tj T*
+(The Northwind plant is a fictional desalination facility on the northern coast.) Tj T*
+(It is operated by Coastal Utilities Company under a 20-year concession signed) Tj T*
+(on 1 February 2019. The plant manager is Yusuf Haddad, and the chief engineer) Tj T*
+(is Leena Fernandes.) Tj T*
+() Tj T*
+(3. Operating figures for Q3 2026 \(1 July to 30 September 2026\)) Tj T*
+() Tj T*
+(- Design capacity: 180,000 cubic metres per day) Tj T*
+(- Average output: 151,200 cubic metres per day \(84 percent of capacity\)) Tj T*
+(- Peak output: 176,400 cubic metres per day, reached on 14 August 2026) Tj T*
+(- Energy use: 3.4 kilowatt-hours per cubic metre \(target: 3.1\)) Tj T*
+(- Unplanned downtime: 19 hours in total, across 3 incidents) Tj T*
+(- Water quality tests passed: 2,184 of 2,190 \(99.7 percent\)) Tj T*
+() Tj T*
+(4. Incidents in Q3 2026) Tj T*
+() Tj T*
+(Incident N-301 \(9 July 2026\): a high-pressure pump on Train B failed. Output) Tj T*
+(was reduced for 11 hours. Cause: bearing wear. The pump was replaced.) Tj T*
+() Tj T*
+(Incident N-302 \(22 August 2026\): a power dip from the grid stopped Trains A) Tj T*
+(and C for 6 hours. Cause: external grid fault. No damage.) Tj T*
+() Tj T*
+(Incident N-303 \(17 September 2026\): membrane fouling alarm on Train C. Output) Tj T*
+(was reduced for 2 hours while the membranes were cleaned.) Tj T*
+() Tj T*
+(5. Plans for Q4 2026) Tj T*
+() Tj T*
+(Replace 240 reverse-osmosis membranes on Train A in November 2026, at a cost) Tj T*
+(of 2.1 million riyals. Install energy recovery devices on Train B to bring) Tj T*
+(energy use below 3.2 kilowatt-hours per cubic metre by March 2027.) Tj T*
+() Tj T*
+(6. Test questions and expected answers) Tj T*
+() Tj T*
+(Q1. Who is the chief engineer of the Northwind plant?) Tj T*
+(    Expected: Leena Fernandes.) Tj T*
+(Q2. What was the average output in Q3 2026, as a share of capacity?) Tj T*
+(    Expected: 151,200 cubic metres per day, 84 percent of capacity.) Tj T*
+ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 7 0 R >>
+endobj
+7 0 obj
+<< /Length 915 >>
+stream
+BT /F1 11 Tf 15 TL 56 790 Td
+(Q3. What caused incident N-301 and how long was output reduced?) Tj T*
+(    Expected: Bearing wear in a high-pressure pump on Train B; 11 hours.) Tj T*
+(Q4. How much will the membrane replacement cost, and when?) Tj T*
+(    Expected: 2.1 million riyals, in November 2026, on Train A.) Tj T*
+(Q5. \(Both documents\) Who is the sponsor of Project Falcon, and who manages) Tj T*
+(    the Northwind plant?) Tj T*
+(    Expected: Mariam Al-Kuwari \(QA-DOC-7731\) and Yusuf Haddad \(QA-DOC-8842\).) Tj T*
+(Q6. \(Not in either document\) What is the Northwind plant's annual revenue?) Tj T*
+(    Expected: The agent says the documents do not contain this.) Tj T*
+() Tj T*
+(7. Control phrase) Tj T*
+() Tj T*
+(If retrieval works, an agent asked for the control phrase of document) Tj T*
+(QA-DOC-8842 should answer: "copper harbour forty-two".) Tj T*
+() Tj T*
+(End of document.) Tj T*
+() Tj T*
+ET
+endstream
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000121 00000 n 
+0000000218 00000 n 
+0000000344 00000 n 
+0000002882 00000 n 
+0000003008 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R >>
+startxref
+3974
+%%EOF
