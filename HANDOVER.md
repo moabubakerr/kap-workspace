@@ -146,7 +146,19 @@ Composer, follow-ups and about run **on the platform** (`run: platform`, one mod
 - Run only Ask AI's sets: `setup_sceai_askai.py --finish --ingest-wait 0 --eval-workflow askai_workflow`.
 - Then: `python3 scripts/eval_failures.py --workflow askai_workflow`.
 
-**Not done (ideas):** streaming the composer's answer, comparisons with other countries, "did you mean …?" for ambiguous indicators, "why" questions answered from data plus articles.
+**Not done: the next features** (each a few hours, across repos; start with 1):
+1. **Streaming the answer.** The composer runs on the platform, so its text can reach the app as it is written; the app already handles `delta` events.
+   - Platform: publish the composer's tokens, and add a streaming endpoint for a run.
+   - Ask AI app: relay those events instead of polling the run.
+   - Gain: the first words about 1 s after the facts, instead of the whole answer after 2–4 s. Doesn't depend on KAP.
+2. **Comparisons with other countries** ("Qatar vs Saudi Arabia inflation", GCC rankings). The data has benchmark series (ids ending `.<country>` instead of `.overall`), but every path reads Qatar only.
+   - Data agent names the countries; the series step reads each country's series.
+   - A composer rule for comparisons; a table or bar chart in the app.
+3. **"Did you mean …?"** for ambiguous indicators (nominal vs real GDP); today the agent picks one silently.
+   - A platform check on the data agent's output when `find_indicator` returned several close matches. The KAP job can't just stop: KAP fails a reply without a value tool.
+   - The composer asks "Did you mean A or B?"; the app shows the choices as buttons, as Ask AI v2 did.
+
+Smaller ideas: "why" questions answered from data plus articles (after articles are processed and KAP's concurrency is raised); a step cache for repeated questions (data 30 min, Oxford 24 h).
 
 ## Commands the user always uses (on the VM)
 
