@@ -1,6 +1,6 @@
 # Handover: Ask AI on KAP (SCEAI tenant)
 
-State as of 8 Dec 2026. Read this, then `CLAUDE.md` (this folder) and `kap-console/CLAUDE.md`.
+State as of the evening of 8 Dec 2026. Read this, then `CLAUDE.md` (this folder) and `kap-console/CLAUDE.md`.
 
 ## Goal
 
@@ -20,7 +20,7 @@ This is already working end to end. Current work is polish: speed, console usabi
 | `scai-chatbot (1)/` | (Ask AI app) | runs as a container | its `.env` points it at the SCEAI tenant and the `askai_workflow` workflow |
 
 - **KAP itself:** a separate product. Never edit KAP's files and never use `local_operator`.
-- **Where to commit:** the KAP root is not a git repo; commit inside `platform-api/` or `kap-console/`, on `main`, then push.
+- **Where to commit:** inside `platform-api/` and `kap-console/` (on `main`) and `scai-chatbot (1)/scai-chatbot` (on `kap-engine`), then push. The KAP root is a git repo too, with the four repos as submodules.
 - **Commit trailer:** `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - **Deploying:** the user runs every VM command themselves. Give them the commands; you cannot reach the VM. When they paste output, read it carefully.
 
@@ -101,6 +101,8 @@ This is already working end to end. Current work is polish: speed, console usabi
 
 ## Open items
 
+*Morning list, for history. By the evening of 8 Dec, items 1 and 3–5 were done: see "Changes of 8 Dec 2026 (afternoon)". From item 2, only KAP's `max_in_flight_tasks` is still open; articles are deliberately not reprocessed.*
+
 1. **Confirm deploys.** The last pushed changes need the user to deploy both repos:
    - job-cancel fix and `job_id` filter (platform-api);
    - Run history, full width and the Monitoring link (console).
@@ -116,6 +118,35 @@ This is already working end to end. Current work is polish: speed, console usabi
    - Offered to the user, not started.
 4. **Trends:** a `get_time_series` fix is still pending.
 5. **Evaluation:** rerun it (`setup_sceai_askai.py --finish --ingest-wait 0`) once the articles are done.
+
+## Changes of 8 Dec 2026 (afternoon): speed and answer quality
+
+**Infra**
+- vLLM `sceai-stand-vllm` was recreated by hand (it is a `docker run`, not compose) with `--max-num-seqs 16` (was 2). The old run command is in this session's notes: same image id, `--gpus device=0`, `--shm-size 2g`, network `sceai-stand_default`, the HF cache bind mount, `HF_HUB_OFFLINE=1`.
+- Platform Postgres source `scai_indicators` (login `scai_ro`, host `scai-chatbot-postgres-1`): SCEAI's catalogue for units, decimals, definitions and published changes.
+- Still open, KAP team only: SCEAI's `kap.agent` `max_in_flight_tasks` is 1. It is the main remaining delay when two questions overlap.
+
+**KAP facts learned**
+- `get_indicator_value` refuses a period the user did not write ("Do not guess a year").
+- KAP fails an indicator agent's job whose final reply used no value tool.
+- An agent's `max_retries` also covers its own tool retries: at 0 the first objection fails the job (keep 1).
+
+**Ask AI workflow now** (`askai_workflow` v15+, `askai_combined`; built by `setup_sceai_askai.py`):
+Request → **Question rewrite** (follow-up as a standalone question, stored as `wf_run.question`) → Router (model, with 18 examples) →
+- data: `askai_data_agent` (KAP) → **Indicator series** (whole series from KAP observations; summary computed in code; "latest" forced to the finest frequency) → **Indicator details** (catalogue unit "Bn QAR", decimals, definitions; SCEAI's published YoY/QoQ only for change questions) → composer → numeric verifier (in code, one rewrite) → answer;
+- overview: **Economy overview** (7 headline indicators, any year or quarter, no KAP job) → details → composer;
+- articles, about, out of scope.
+
+Composer, follow-ups and about run **on the platform** (`run: platform`, one model call, no KAP job, reply language forced, foreign scripts retried). Combined: Oxford after the router, `except a5` (no Oxford for greetings), "Oxford unavailable" fallback.
+
+**Also new:** feedback from Ask AI is stored per run (`POST …/workflow-runs/feedback`, run page and Run history); the run page's "Show in run history" and Ask AI's "Open the run in KAP" open the designer's Run history on that run.
+
+**Evaluation:** test sets "Ask AI · questions" (37) and "Ask AI · regression" (23). Last: regression 22/23 (the miss was the test's wording, fixed), questions 27/37: the 10 failures are all article questions.
+- Articles are deliberately not reprocessed for now (user's decision): most of the 67 files are not embedded.
+- Run only Ask AI's sets: `setup_sceai_askai.py --finish --ingest-wait 0 --eval-workflow askai_workflow`.
+- Then: `python3 scripts/eval_failures.py --workflow askai_workflow`.
+
+**Not done (ideas):** streaming the composer's answer, comparisons with other countries, "did you mean …?" for ambiguous indicators, "why" questions answered from data plus articles.
 
 ## Commands the user always uses (on the VM)
 
