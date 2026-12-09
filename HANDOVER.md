@@ -18,7 +18,7 @@ This is already working end to end. Current work is polish: speed, console usabi
 | `platform-api/` | moabubakerr/kap-platform-api | `~/platform-api` | `cd ~/platform-api && git pull && docker compose -f docker-compose.stand.yml up -d --build` |
 | `kap-console/` | moabubakerr/kap-platform-frontend | `~/kap-console` | `cd ~/kap-console && git pull && docker compose up -d --build`, then hard-refresh |
 | `scai-chatbot (1)/` | moabubakerr/askAI-api-v2, branch `kap-engine` | `~/scai-chatbot` | `cd ~/scai-chatbot && git pull origin kap-engine && docker compose -f docker-compose.yml -f docker-compose.kap.yml up -d --build api`; its `.env` points it at the SCEAI tenant and the `askai_workflow` workflow |
-| `askai-frontned/` | (Ask AI web), branch `kap-engine` | `~/askai-frontned` | `cd ~/askai-frontned && git pull origin kap-engine && docker compose -f docker-compose.frontend.yml build && docker compose -f docker-compose.frontend.yml up -d --force-recreate` (port 17000; `--force-recreate` is required) |
+| `askai-frontned/` | (Ask AI web), branch `kap-engine` | `~/askai-frontned` | `cd ~/askai-frontned && git pull origin kap-engine && VITE_SHOW_KAP_TRACE=true docker compose -f docker-compose.frontend.yml build && docker compose -f docker-compose.frontend.yml up -d --force-recreate` (port 17000; `--force-recreate` is required; `VITE_SHOW_KAP_TRACE=true` keeps the "Open the run in KAP" link, a build-time switch that is off by default for client builds) |
 
 - **KAP itself:** a separate product. Never edit KAP's files and never use `local_operator`.
 - **Where to commit:** inside `platform-api/` and `kap-console/` (on `main`) and `scai-chatbot (1)/scai-chatbot` (on `kap-engine`), then push. The KAP root is a git repo too, with the four repos as submodules.
