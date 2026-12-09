@@ -66,17 +66,17 @@ This is already working end to end. Current work is polish: speed, console usabi
 
 ## What is set up in SCEAI (by `platform-api/scripts/setup_sceai_askai.py`)
 
-- **Agents:** `askai_data_agent`, `askai_composer_agent`, `askai_followup_agent`, `askai_about_agent`, `askai_articles_agent`, `askai_oxford_agent`.
+- **Agents** (named as in the customer document since 9 Dec 2026, see "Names as in the customer document" below): `Economic Indicator Data Agent`, `Composer Agent`, `Article Agent`, `Fallback Agent`, `Follow-up Suggestions`, `Oxford Economics Connector`. Until then: `askai_data_agent`, `askai_composer_agent`, `askai_articles_agent`, `askai_about_agent`, `askai_followup_agent`, `askai_oxford_agent`; the setup script renames an agent it finds under its old name (`RENAMED_FROM`).
   - The Oxford agent's tools: `oxford_economic_analysis`, `oxford_economic_data`.
-  - Each agent's prompt is saved as v1 in the platform's prompt history (the follow-up agent is at v2).
+  - Each agent's prompt is saved in the platform's prompt history (`prompt-versions/{agent}`; the history follows a rename).
 - **Data sources:**
   - `askai_ind_s3`: `indicators/**/*.csv`.
   - `askai_art_s3`: `articles/**/*.docx`.
   - Both check the bucket once a day (`P1D`); a manual pipeline run also checks.
   - Collections: `askai_indicators`, `askai_articles`.
 - **Workflows:**
-  - `askai_workflow` ("Ask AI") is the main one, **v2 Published**. Router → data / articles / about / out of scope. After data, the composer and the follow-up agent run in parallel, then a numeric verifier, then the answer.
-  - Also `askai_combined` and `askai_oxford`.
+  - `askai_workflow` ("ASK AI Orchestration Agent"; "Ask AI" until 9 Dec 2026) is the main one. Intent Agent (router) → data / articles / fallback / out of scope. After data, the composer and the follow-up agent run in parallel, then the Answer Checker, then the answer.
+  - Also `askai_combined` ("ASK AI Orchestration Agent · combined") and `askai_oxford` ("… · Oxford").
 - **Script options:**
   - `--use-gateway [URL]`;
   - `--ingest` (start ingestion runs);
@@ -134,12 +134,19 @@ This is already working end to end. Current work is polish: speed, console usabi
 - KAP fails an indicator agent's job whose final reply used no value tool.
 - An agent's `max_retries` also covers its own tool retries: at 0 the first objection fails the job (keep 1).
 
-**Ask AI workflow now** (`askai_workflow` v16+, `askai_combined`; built by `setup_sceai_askai.py`):
-Request → **Question rewrite** (follow-up as a standalone question, stored as `wf_run.question`) → Router (model, with 18 examples) →
-- data: `askai_data_agent` (KAP) → **Indicator series** (whole series from KAP observations; summary computed in code; "latest" forced to the finest frequency) → **Indicator details** (catalogue unit "Bn QAR", decimals, definitions; SCEAI's published YoY/QoQ only for change questions) → composer (streamed) → numeric verifier (in code, one rewrite; a points figure written with "%" fails) → answer;
+**Ask AI workflow now** (`askai_workflow` v19+, `askai_combined`; built by `setup_sceai_askai.py`; the labels in bold are the customer document's, see "Names as in the customer document"):
+Request queue → **Conversation Memory** (`rewrite_question`: the follow-up as a standalone question, stored as `wf_run.question`) → **Intent Agent** (router, model, with 22 examples) →
+- data: `Economic Indicator Data Agent` (KAP: find_indicator, the value tools) → **Data Retrieval and Calculation** (`indicator_series`: whole series from KAP observations; summary computed in code; "latest" forced to the finest frequency) → **Facts, Provenance, Chart** (`indicator_details`: catalogue unit "Bn QAR", decimals, definitions; SCEAI's published YoY/QoQ only for change questions) → `Composer Agent` (streamed) → **Answer Checker** (in code, one rewrite; a points figure written with "%" fails) → **Display Answers**;
 - overview: **Economy overview** (7 headline indicators, any year or quarter, no KAP job) → details → composer;
-- articles, about, out of scope.
-- "Not confirmed" fallback (`facts: 1`): a plain bilingual template written from the facts (`workflows/template.py`) instead of the fixed "could not confirm"; the fixed text only when there are no facts.
+- articles (`Article Agent`), greetings (`Fallback Agent`), out of scope.
+- **Template Fallback** (`facts: 1`): a plain bilingual template written from the facts (`workflows/template.py`) instead of the fixed "could not confirm"; the fixed text only when there are no facts.
+
+**Names as in the customer document (9 Dec 2026, management's request).** The workflow and the agents carry the names of `docs/ASK AI POC - how it works [previously shown to Customer].docx` (Figures 3 and 4). Mapping, and what the platform cannot draw:
+- Agent #1 "ASK AI Orchestration Agent" = the workflow itself (its name). Agent #2 "Economic Indicator Data Agent" = one KAP agent: its "Indicator, Country, Period Matchers", "Indicator Picker" and the database reads are its tool calls (find_indicator, get_indicator_value…), visible in the run's trace, not separate steps. KAP runs a tool only inside an agent, so they cannot be separate steps.
+- "Intent Agent" and "Routing" are one router step: the model reads the intent, the step's conditional paths are the routing. "Article Retrieval" is the Article Agent's `hybrid_search` call. "Request queue" is the entry step, "Display Answers" the output step.
+- Not drawn: **Source Attribution** (the provenance travels inside the facts and the app prints the sources), **Leak Guard** (the Oxford agent is handed only the rewritten question; there is no separate guard step), **Reader Agent** ("Read this for me" runs in the chatbot's own `/read` endpoint, `app/agents/reader_agent.py`, not through KAP), **Chart Builder** (the chatbot builds the chart from the facts, `kap_chart.py`). "Economy overview" and "Out of scope" are additions after the document.
+- Agent names have spaces now: the platform's `prompt-versions` API accepts them (`prompts.AGENT`), the setup script URL-encodes them; the chatbot matches steps by `kind` and by the words "oxford", "compos", "verif" in labels, not by exact names; the Ask AI web app shows the agent names as they are.
+- **Risk, unverified:** whether KAP accepts an agent name with spaces, and whether its PATCH takes `name`. The setup script tries the rename; if KAP keeps the old name it creates the agent under the new name and tells you to delete the old one; if KAP refuses the name itself (422) the script fails on that agent and the names must be changed to an underscore form in `setup_sceai_askai.py` (`DATA_AGENT`… constants).
 
 Composer, follow-ups and about run **on the platform** (`run: platform`, one model call, no KAP job, reply language forced; retried when in another script or mostly in the other language: `graph.wrong_language`, over half Arabic for an English message, under 30% Arabic for an Arabic one. A stricter rule on 9 Dec 2026, any Arabic word, sent every English greeting to the fallback because the about agent writes SCEAI's Arabic name). **These steps never appear in KAP's Monitoring page**: only KAP jobs do (data, articles, Oxford). The composer has `stream: 1`: its words are published as it writes them.
 
@@ -182,10 +189,10 @@ KEY=$(grep ^PLATFORM_API_KEYS .env | cut -d= -f2- | python3 -c "import sys,json;
 T=a81e92d4-9541-433a-b295-c869b5dbaf17
 K="localhost:8180/api/t/$T/kap"
 H="Authorization: Bearer $KEY"
-id_of() { curl -s -H "$H" "$K/$1?name__contains=$2" | python3 -c "import sys,json; print(json.load(sys.stdin)['items'][0]['id'])"; }
+id_of() { curl -s -G -H "$H" "$K/$1" --data-urlencode "name__contains=$2" | python3 -c "import sys,json; print(json.load(sys.stdin)['items'][0]['id'])"; }
 ```
 
-`id_of <resource> <name>` gives a KAP ID by name, for example `id_of agents askai_data_agent`, `id_of collections askai_articles`, `id_of pipelines askai_art_pipe`, `id_of connectors askai_art_s3`.
+`id_of <resource> <name>` gives a KAP ID by name, for example `id_of agents "Composer Agent"`, `id_of collections askai_articles`, `id_of pipelines askai_art_pipe`, `id_of connectors askai_art_s3` (quote names with spaces).
 
 **Deploy:**
 
@@ -219,8 +226,8 @@ python3 scripts/run_timings.py --tenant a81e92d4-9541-433a-b295-c869b5dbaf17 --w
 **Clear KAP's agent queue**: cancel the waiting and running jobs of every Ask AI agent:
 
 ```bash
-for name in askai_data_agent askai_composer_agent askai_followup_agent askai_about_agent askai_articles_agent askai_oxford_agent; do
-  A=$(id_of agents $name)
+for name in "Economic Indicator Data Agent" "Composer Agent" "Follow-up Suggestions" "Fallback Agent" "Article Agent" "Oxford Economics Connector"; do
+  A=$(id_of agents "$name")
   for J in $(curl -s -H "$H" "$K/agents/$A/jobs?limit=100&sort=-created_at" | python3 -c "
 import sys,json; print(' '.join(j['id'] for j in json.load(sys.stdin)['items'] if j.get('status') in ('waiting','running')))"); do
     curl -s -o /dev/null -w "$name $J: %{http_code}\n" -X POST -H "$H" "$K/agents/$A/jobs/$J/cancel"
@@ -272,7 +279,7 @@ The first command needs `PID`, the ID of SCEAI's `agent_default` model provider 
 curl -s -X PATCH -H "$H" -H "Content-Type: application/json" "$K/model-providers/$PID" \
   -d "{\"settings\":{\"base_url\":\"http://platform-gateway:8090/t/$T/p/agent_default/v1\"}}" >/dev/null
 
-AID=$(id_of agents askai_about_agent)
+AID=$(id_of agents "Fallback Agent")
 JID=$(curl -s -X POST -H "$H" -H "Content-Type: application/json" "localhost:8180/api/t/$T/agents/$AID/jobs" \
   -d '{"user_prompt":"Hello, what can you do?"}' | python3 -c "import sys,json; print(json.load(sys.stdin)['id'])")
 sleep 40
