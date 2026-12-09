@@ -149,7 +149,7 @@ Composer, follow-ups and about run **on the platform** (`run: platform`, one mod
 
 **Evaluation:** test sets "Ask AI · questions" (37), "Ask AI · regression" (23) and, new on 9 Dec 2026, "Ask AI · 9 Dec features" (20, `samples/askai_poc/eval_askai_features.csv`, not yet run on the stand). Last: regression 22/23 (the miss was the test's wording, fixed), questions 27/37: the 10 failures are all article questions.
 - Articles are deliberately not reprocessed for now (user's decision): most of the 67 files are not embedded.
-- Run only Ask AI's sets: `setup_sceai_askai.py --finish --ingest-wait 0 --eval-workflow askai_workflow`.
+- Run only Ask AI's sets: `setup_sceai_askai.py --finish --ingest-wait 0 --eval-workflow askai_workflow`. **`--finish` does not publish workflows**: after a change to `setup_sceai_askai.py` run it **without** `--finish` (`python3 scripts/setup_sceai_askai.py --ingest-wait 0 --eval-workflow askai_workflow`), which publishes the new version in the foreground and then starts the test run and the evaluation in the background itself. (9 Dec 2026: the first evaluation of the features set ran against v15, the old version, for this reason: 15/20; regression 23/23.)
 - Then: `python3 scripts/eval_failures.py --workflow askai_workflow`.
 - The features set (tags `did_you_mean`, `points`, `template`, `arabic`): questions that must ask "Did you mean?" ("What is GDP?", the economic complexity index, Arabic GDP) and ones that must not (the question names its indicator; "government revenues" must not be offered a Demo or Benchmark indicator: if that case fails, the collection holds such names and `choice.py` needs an exclusion); changes in percentage points (the exports share 2024→2025 and 2019→2025, inflation year-on-year and month-on-month) that must be written as points, and growth of a Bn QAR indicator that stays a %; figures the template from the facts also satisfies, so a fallback still passes. The numeric checks ignore "%" vs "points" (a number term matches either), so the points cases require the words and the judge reads the expected text.
 - Streaming is not visible in an answer: `python3 scripts/stream_check.py "What is GDP?"` starts a run, follows its events and reports when the first words arrived, the pieces, replaced drafts, and that the streamed text equals the final answer (exit 0); `--show` prints every event.
@@ -195,7 +195,14 @@ cd ~/kap-console && git pull && docker compose up -d --build
 ```bash
 pgrep -af "setup_sceai_askai.py --finish"        # is one running already?
 pkill -f "setup_sceai_askai.py --finish"         # stop it
-nohup python3 -u scripts/setup_sceai_askai.py --finish --ingest-wait 0 > ~/setup_sceai_askai.log 2>&1 &
+nohup python3 -u scripts/setup_sceai_askai.py --finish --ingest-wait 0 > ~/setup_sceai_askai.log 2>&1 &   # test run + evaluation only
+tail -f ~/setup_sceai_askai.log
+```
+
+**Publishing a changed workflow** (agents, prompts, test sets too) is the foreground run, without `--finish`; it starts the background part itself:
+
+```bash
+cd ~/platform-api && python3 scripts/setup_sceai_askai.py --ingest-wait 0 --eval-workflow askai_workflow
 tail -f ~/setup_sceai_askai.log
 ```
 
