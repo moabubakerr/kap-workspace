@@ -87,6 +87,7 @@ This is already working end to end. Current work is polish: speed, console usabi
 
 ## Console features added recently (kap-console)
 
+- **Platform steps (9 Dec 2026):** the Tools page (AI Agent Tools · Tools) ends with "Steps run by the platform": one card per step the platform runs itself (Question rewrite, Indicator series, Indicator details, Economy overview, Did you mean?), with what it does, its settings, the workflows and step labels that use it, "What it does" (dialog with reads, produces, settings, code module) and "Open <workflow>". Data: `GET /api/t/{tid}/platform-tools` (platform-api `workflows/tooldocs.py`, texts there; `used_by` from each workflow's published version). The cards are titled by the step's default label; the document's labels (Conversation Memory, Data Retrieval and Calculation, Facts, Provenance, Chart) are the chips.
 - **Drafts (9 Dec 2026):** "Discard draft" in the designer toolbar and "Discard" on the Versions tab delete a draft version (confirmation first); the published version opens instead. A draft older than the published version (`staleDraft`: the setup script published past it) no longer opens by default, the published version does. Workflow card titles wrap to two lines.
 
 - **Prompt history:** an agent's Instructions page shows the shared prompt history (platform, not only the browser).
