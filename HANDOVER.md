@@ -87,6 +87,8 @@ This is already working end to end. Current work is polish: speed, console usabi
 
 ## Console features added recently (kap-console)
 
+- **Drafts (9 Dec 2026):** "Discard draft" in the designer toolbar and "Discard" on the Versions tab delete a draft version (confirmation first); the published version opens instead. A draft older than the published version (`staleDraft`: the setup script published past it) no longer opens by default, the published version does. Workflow card titles wrap to two lines.
+
 - **Prompt history:** an agent's Instructions page shows the shared prompt history (platform, not only the browser).
 - **Data source intervals:** the wizard defaults to once a day and rejects anything longer than `P1D`.
 - **Run history:** the Designer's "Replay" mode was renamed **Run history**.
