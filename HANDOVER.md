@@ -161,7 +161,7 @@ Composer, follow-ups and about run **on the platform** (`run: platform`, one mod
 2. **Template from the facts** and the **percentage-point rule** (above).
 3. Scripts: `stream_check.py` (does the composer stream), `stop_runs.py` (cancel every active evaluation and workflow run to free KAP's queue), `run_timings.py --notes` (each step's note), root `scripts/eval_export_failures.py` (failures in exported evaluation JSONs).
 4. "salam" showing "Still working" in the web app was the greeting fallback plus the browser not reaching the VM (use the VM's host or an SSH tunnel for port 17000); fixed with the language check.
-5. Monitoring showed a new Ask AI question only after the next one: the console's live job list now refreshes while its tab is in the background and on focus (kap-console `src/api/core.ts`).
+5. Monitoring showed a new Ask AI question only after the next one: the console's live job list now refreshes while its tab is in the background and on focus (kap-console `src/api/core.ts`). It also lists the Ask AI runs that had no KAP job (greetings, template answers) as rows labelled `askai_workflow · platform` that open the workflow run (`runToJob` in `src/api/platformLive.ts`); the Traces tab still shows only jobs with linked model calls.
 
 **Not done: the next features** (each a few hours, across repos):
 1. **Comparisons with other countries** ("Qatar vs Saudi Arabia inflation", GCC rankings). The data has benchmark series (ids ending `.<country>` instead of `.overall`), but every path reads Qatar only.
