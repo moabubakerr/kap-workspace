@@ -146,10 +146,12 @@ Composer, follow-ups and about run **on the platform** (`run: platform`, one mod
 
 **Also new:** feedback from Ask AI is stored per run (`POST …/workflow-runs/feedback`, run page and Run history); the run page's "Show in run history" and Ask AI's "Open the run in KAP" open the designer's Run history on that run.
 
-**Evaluation:** test sets "Ask AI · questions" (37) and "Ask AI · regression" (23). Last: regression 22/23 (the miss was the test's wording, fixed), questions 27/37: the 10 failures are all article questions.
+**Evaluation:** test sets "Ask AI · questions" (37), "Ask AI · regression" (23) and, new on 9 Dec 2026, "Ask AI · 9 Dec features" (20, `samples/askai_poc/eval_askai_features.csv`, not yet run on the stand). Last: regression 22/23 (the miss was the test's wording, fixed), questions 27/37: the 10 failures are all article questions.
 - Articles are deliberately not reprocessed for now (user's decision): most of the 67 files are not embedded.
 - Run only Ask AI's sets: `setup_sceai_askai.py --finish --ingest-wait 0 --eval-workflow askai_workflow`.
 - Then: `python3 scripts/eval_failures.py --workflow askai_workflow`.
+- The features set (tags `did_you_mean`, `points`, `template`, `arabic`): questions that must ask "Did you mean?" ("What is GDP?", the economic complexity index, Arabic GDP) and ones that must not (the question names its indicator; "government revenues" must not be offered a Demo or Benchmark indicator: if that case fails, the collection holds such names and `choice.py` needs an exclusion); changes in percentage points (the exports share 2024→2025 and 2019→2025, inflation year-on-year and month-on-month) that must be written as points, and growth of a Bn QAR indicator that stays a %; figures the template from the facts also satisfies, so a fallback still passes. The numeric checks ignore "%" vs "points" (a number term matches either), so the points cases require the words and the judge reads the expected text.
+- Streaming is not visible in an answer: `python3 scripts/stream_check.py "What is GDP?"` starts a run, follows its events and reports when the first words arrived, the pieces, replaced drafts, and that the streamed text equals the final answer (exit 0); `--show` prints every event.
 
 **Done on 9 Dec 2026, not yet deployed or tried on the stand** (all tests pass locally; deploy platform-api, the chatbot and the frontend, run the setup script to publish the new workflow version, then ask "What is GDP?" and watch the words arrive):
 1. **Streaming the answer** (above). "Read this for me" with the KAP engine still needs the client's decision: the app answers `readable: false` for KAP answers because the reading view was built on the code engine's analysis texts.
