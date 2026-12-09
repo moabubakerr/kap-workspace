@@ -21,7 +21,7 @@ This is already working end to end. Current work is polish: speed, console usabi
 
 - **KAP itself:** a separate product. Never edit KAP's files and never use `local_operator`.
 - **Where to commit:** inside `platform-api/` and `kap-console/` (on `main`) and `scai-chatbot (1)/scai-chatbot` (on `kap-engine`), then push. The KAP root is a git repo too, with the four repos as submodules.
-- **Commit trailer:** `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- **Commit trailer:** the one the session's system reminder gives (9 Dec 2026: `Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>`).
 - **Deploying:** the user runs every VM command themselves. Give them the commands; you cannot reach the VM. When they paste output, read it carefully.
 
 ## Rules (from the user and CLAUDE.md)
@@ -29,7 +29,9 @@ This is already working end to end. Current work is polish: speed, console usabi
 - **Python:** no inline Python (`python -c`). Write a script in `scripts/` and run that.
 - **Servers:** don't start uvicorn or the dev server; ask the user.
 - **Executables:** don't install or run new executables (no `uvx`, `pipx`, new venvs).
-- **platform-api tests:** `.\.venv\Scripts\python.exe -m pytest -q` (Windows; about 250 tests, all pass).
+- **platform-api tests:** `.\.venv\Scripts\python.exe -m pytest -q` (Windows; about 305 tests, all pass).
+- **chatbot tests on this machine:** no venv of its own; its KAP tests run with the platform venv: `..\..\platform-api\.venv\Scripts\python.exe -m pytest -q --noconftest tests\test_kap_workflow.py tests\test_kap_facts.py tests\test_kap_chart.py` (one test that imports `app.api.main` fails here for lack of the chatbot's dependencies; the rest pass). The full suite runs on the VM.
+- **frontend checks:** `npx.cmd tsc --noEmit`, `npm.cmd test -- --run` (157 tests) in `askai-frontned`.
 - **kap-console checks:** `npx.cmd tsc --noEmit`, `npm.cmd test -- --run` (504 tests), `npm.cmd run build`, in PowerShell.
 - **Editing files:** never use PowerShell 5.1 `Set-Content`/`Get-Content` rewrites on source files; they corrupt UTF-8. Use the Edit tool.
 - **PowerShell 5.1 commit messages:** use a single-quoted here-string with no double quotes inside.
@@ -131,13 +133,16 @@ This is already working end to end. Current work is polish: speed, console usabi
 - KAP fails an indicator agent's job whose final reply used no value tool.
 - An agent's `max_retries` also covers its own tool retries: at 0 the first objection fails the job (keep 1).
 
-**Ask AI workflow now** (`askai_workflow` v15+, `askai_combined`; built by `setup_sceai_askai.py`):
+**Ask AI workflow now** (`askai_workflow` v16+, `askai_combined`; built by `setup_sceai_askai.py`):
 Request → **Question rewrite** (follow-up as a standalone question, stored as `wf_run.question`) → Router (model, with 18 examples) →
-- data: `askai_data_agent` (KAP) → **Indicator series** (whole series from KAP observations; summary computed in code; "latest" forced to the finest frequency) → **Indicator details** (catalogue unit "Bn QAR", decimals, definitions; SCEAI's published YoY/QoQ only for change questions) → composer → numeric verifier (in code, one rewrite) → answer;
+- data: `askai_data_agent` (KAP) → **Did you mean?** (`indicator_choice`: find_indicator's matches from the job's trace; when the question fits another indicator as well, e.g. "GDP" with Real and Nominal GDP, the facts get `candidates`; waits up to 8 s for the trace) → **Indicator series** (whole series from KAP observations; summary computed in code; "latest" forced to the finest frequency) → **Indicator details** (catalogue unit "Bn QAR", decimals, definitions; SCEAI's published YoY/QoQ only for change questions) → composer (streamed) → numeric verifier (in code, one rewrite; a points figure written with "%" fails) → answer;
 - overview: **Economy overview** (7 headline indicators, any year or quarter, no KAP job) → details → composer;
 - articles, about, out of scope.
+- "Not confirmed" fallback (`facts: 1`): a plain bilingual template written from the facts (`workflows/template.py`) instead of the fixed "could not confirm"; the fixed text only when there are no facts.
 
-Composer, follow-ups and about run **on the platform** (`run: platform`, one model call, no KAP job, reply language forced, foreign scripts retried). Combined: Oxford after the router, `except a5` (no Oxford for greetings), "Oxford unavailable" fallback.
+Composer, follow-ups and about run **on the platform** (`run: platform`, one model call, no KAP job, reply language forced, foreign scripts retried). The composer has `stream: 1`: its words are published as it writes them. Combined: Oxford after the router, `except a5` (no Oxford for greetings), "Oxford unavailable" fallback.
+
+**Live events of a run** (9 Dec 2026): `GET /api/t/{tid}/workflow-runs/{id}/events` is Server-Sent Events (`run`, `step`, `delta`, `replace`, `end`), carried by Postgres `pg_notify` on channel `wf_run_events` (`WfStore.publish` / `subscribe`), so the worker and the API can be different processes. Ask AI (`KapWorkflowClient.follow`, `KAP_STREAM=true` by default) relays the composer's `delta`/`replace` events into its own `/chat` and `/ask` streams while still polling the run for the answer. The frontend already handled `delta`/`replace`; it now shows the "Did you mean" chips (`facts.candidates`) with an answer too.
 
 **Also new:** feedback from Ask AI is stored per run (`POST …/workflow-runs/feedback`, run page and Run history); the run page's "Show in run history" and Ask AI's "Open the run in KAP" open the designer's Run history on that run.
 
@@ -146,17 +151,15 @@ Composer, follow-ups and about run **on the platform** (`run: platform`, one mod
 - Run only Ask AI's sets: `setup_sceai_askai.py --finish --ingest-wait 0 --eval-workflow askai_workflow`.
 - Then: `python3 scripts/eval_failures.py --workflow askai_workflow`.
 
-**Not done: the next features** (each a few hours, across repos; start with 1):
-1. **Streaming the answer.** The composer runs on the platform, so its text can reach the app as it is written; the app already handles `delta` events.
-   - Platform: publish the composer's tokens, and add a streaming endpoint for a run.
-   - Ask AI app: relay those events instead of polling the run.
-   - Gain: the first words about 1 s after the facts, instead of the whole answer after 2–4 s. Doesn't depend on KAP.
-2. **Comparisons with other countries** ("Qatar vs Saudi Arabia inflation", GCC rankings). The data has benchmark series (ids ending `.<country>` instead of `.overall`), but every path reads Qatar only.
+**Done on 9 Dec 2026, not yet deployed or tried on the stand** (all tests pass locally; deploy platform-api, the chatbot and the frontend, run the setup script to publish the new workflow version, then ask "What is GDP?" and watch the words arrive):
+1. **Streaming the answer** (above). "Read this for me" with the KAP engine still needs the client's decision: the app answers `readable: false` for KAP answers because the reading view was built on the code engine's analysis texts.
+2. **"Did you mean …?"** (above). The rule is in code (`workflows/choice.py`); the composer's rule 12 phrases the question; the chips resend the name and the Question rewrite step makes it a standalone question.
+3. **Template from the facts** and the **percentage-point rule** (above).
+
+**Not done: the next features** (each a few hours, across repos):
+1. **Comparisons with other countries** ("Qatar vs Saudi Arabia inflation", GCC rankings). The data has benchmark series (ids ending `.<country>` instead of `.overall`), but every path reads Qatar only.
    - Data agent names the countries; the series step reads each country's series.
    - A composer rule for comparisons; a table or bar chart in the app.
-3. **"Did you mean …?"** for ambiguous indicators (nominal vs real GDP); today the agent picks one silently.
-   - A platform check on the data agent's output when `find_indicator` returned several close matches. The KAP job can't just stop: KAP fails a reply without a value tool.
-   - The composer asks "Did you mean A or B?"; the app shows the choices as buttons, as Ask AI v2 did.
 
 Smaller ideas: "why" questions answered from data plus articles (after articles are processed and KAP's concurrency is raised); a step cache for repeated questions (data 30 min, Oxford 24 h).
 
